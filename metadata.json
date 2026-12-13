@@ -1,0 +1,6 @@
+{
+  "name": "E-Banking Bear",
+  "description": "Playful yet serious e-banking app powered by Bear (B) currency with a 4,000 Bear hard cap, live dynamic IDR exchange rate, and Supabase PostgREST/RPC backend.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

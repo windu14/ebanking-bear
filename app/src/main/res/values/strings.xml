@@ -1,0 +1,36 @@
+<resources>
+    <string name="app_name">E-Banking Bear</string>
+    <string name="app_tagline">Bank Digital Eksklusif Beruang</string>
+    <string name="auth_tab_login">Masuk</string>
+    <string name="auth_tab_register">Buka Rekening</string>
+    <string name="auth_full_name_label">Nama Lengkap</string>
+    <string name="auth_username_label">Username</string>
+    <string name="auth_pin_label">PIN 6 Digit</string>
+    <string name="auth_login_button">Masuk ke Brankas</string>
+    <string name="auth_register_button">Buka Rekening Bear</string>
+    <string name="auth_register_info_title">Rekening Instan &amp; Bonus Brankas</string>
+    <string name="auth_register_info_body">Akun baru otomatis memperoleh nomor rekening unik BR-XXXX-XXXX dan saldo awal 100 Bear dari cadangan Bank Sentral Bear.</string>
+    <string name="dashboard_greeting">Halo, %1$s</string>
+    <string name="dashboard_refresh_cd">Muat ulang data</string>
+    <string name="dashboard_logout_cd">Keluar akun</string>
+    <string name="dashboard_copy_account_cd">Salin nomor rekening</string>
+    <string name="dashboard_toggle_balance_cd">Sembunyikan atau tampilkan saldo</string>
+    <string name="dashboard_copied_snackbar">Nomor rekening %1$s disalin</string>
+    <string name="dashboard_action_transfer">Transfer Bear</string>
+    <string name="dashboard_action_refresh">Refresh Kurs</string>
+    <string name="dashboard_action_central_bank">Info Bank Sentral</string>
+    <string name="dashboard_transactions_title">Mutasi Transaksi</string>
+    <string name="dashboard_transactions_empty_title">Belum ada mutasi Bear</string>
+    <string name="dashboard_transactions_empty_body">Mulai kirim Bear ke pasangan atau temanmu untuk melihat riwayat transaksi di sini.</string>
+    <string name="transfer_title">Kirim Bear</string>
+    <string name="transfer_back_cd">Kembali ke beranda</string>
+    <string name="transfer_receiver_label">Nomor Rekening Tujuan</string>
+    <string name="transfer_check_button">Cek Rekening</string>
+    <string name="transfer_amount_label">Nominal Bear (B)</string>
+    <string name="transfer_note_label">Catatan (Opsional)</string>
+    <string name="transfer_continue_button">Lanjut Transfer</string>
+    <string name="transfer_confirm_title">Konfirmasi Transfer Bear</string>
+    <string name="transfer_confirm_button">Kirim Sekarang</string>
+    <string name="transfer_receipt_title">Transfer Bear Berhasil</string>
+    <string name="transfer_receipt_done">Kembali ke Beranda</string>
+</resources>

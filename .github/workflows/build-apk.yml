@@ -1,0 +1,136 @@
+name: Build E-Banking Bear APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: "Jenis APK yang dibangun"
+        required: true
+        default: "release"
+        type: choice
+        options:
+          - release
+          - debug
+          - both
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK Licenses & Install API 36.1
+        shell: bash
+        run: |
+          set +o pipefail
+          yes | sdkmanager --licenses >/dev/null
+          set -o pipefail
+          sdkmanager --install "platform-tools" "build-tools;36.0.0" "platforms;android-36.1"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare Gradle Wrapper & Environment
+        shell: bash
+        run: |
+          chmod +x gradlew
+          if [ ! -f .env ]; then
+            touch .env
+          fi
+
+      - name: Auto-generate Signing Keystores
+        shell: bash
+        run: |
+          # 1. Debug keystore (restore from debug.keystore.base64 if available, else auto-generate)
+          if [ -f debug.keystore.base64 ] && [ -s debug.keystore.base64 ]; then
+            base64 -d debug.keystore.base64 > "$GITHUB_WORKSPACE/debug.keystore"
+          else
+            keytool -genkeypair -noprompt \
+              -keystore "$GITHUB_WORKSPACE/debug.keystore" \
+              -storetype PKCS12 \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -alias androiddebugkey \
+              -storepass android \
+              -keypass android \
+              -dname "CN=Android Debug, O=Android, C=US"
+          fi
+
+          # 2. Release keystore (auto-generated per workflow run with alias 'upload')
+          KEYSTORE_FILE="$GITHUB_WORKSPACE/my-upload-key.jks"
+          AUTO_PASS="$(openssl rand -hex 16)"
+          echo "::add-mask::$AUTO_PASS"
+
+          keytool -genkeypair -noprompt \
+            -keystore "$KEYSTORE_FILE" \
+            -storetype PKCS12 \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -alias upload \
+            -storepass "$AUTO_PASS" \
+            -keypass "$AUTO_PASS" \
+            -dname "CN=E-Banking Bear, OU=Mobile, O=E-Banking Bear, L=Jakarta, ST=DKI Jakarta, C=ID"
+
+          echo "KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
+          echo "STORE_PASSWORD=$AUTO_PASS" >> "$GITHUB_ENV"
+          echo "KEY_PASSWORD=$AUTO_PASS" >> "$GITHUB_ENV"
+
+      - name: Build Release APK
+        if: ${{ github.event.inputs.build_type == '' || github.event.inputs.build_type == 'release' || github.event.inputs.build_type == 'both' }}
+        shell: bash
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Build Debug APK
+        if: ${{ github.event.inputs.build_type == 'debug' || github.event.inputs.build_type == 'both' }}
+        shell: bash
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Collect APK Artifacts
+        shell: bash
+        run: |
+          mkdir -p dist-apk
+          if [ -f app/build/outputs/apk/release/app-release.apk ]; then
+            cp app/build/outputs/apk/release/app-release.apk dist-apk/E-Banking-Bear-release.apk
+          fi
+          if [ -f app/build/outputs/apk/debug/app-debug.apk ]; then
+            cp app/build/outputs/apk/debug/app-debug.apk dist-apk/E-Banking-Bear-debug.apk
+          fi
+          ls -lh dist-apk/
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: E-Banking-Bear-APK
+          path: dist-apk/*.apk
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Cleanup Temporary Keystores
+        if: always()
+        shell: bash
+        run: rm -f "$GITHUB_WORKSPACE/my-upload-key.jks" "$GITHUB_WORKSPACE/debug.keystore"
