@@ -99,6 +99,7 @@ fun DashboardScreen(
     viewModel: BearBankViewModel,
     snackbarHostState: SnackbarHostState,
     onNavigateToTransfer: () -> Unit,
+    onNavigateToBearPay: () -> Unit,
     bottomBar: @Composable () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -127,6 +128,7 @@ fun DashboardScreen(
             scope.launch { snackbarHostState.showSnackbar(msg) }
         },
         onNavigateToTransfer = onNavigateToTransfer,
+        onNavigateToBearPay = onNavigateToBearPay,
         onLogout = viewModel::logout,
         modifier = modifier
     )
@@ -146,6 +148,7 @@ fun DashboardScreenContent(
     onDismissReceipt: () -> Unit,
     onSnackbarMessage: (String) -> Unit,
     onNavigateToTransfer: () -> Unit,
+    onNavigateToBearPay: () -> Unit,
     onLogout: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -219,6 +222,7 @@ fun DashboardScreenContent(
                     item(key = "quick_actions") {
                         ExpressiveQuickActionsDock(
                             isRefreshingRate = state.isRefreshingRate,
+                            onBearPayClick = onNavigateToBearPay,
                             onTransferClick = onNavigateToTransfer,
                             onRefreshRateClick = onRefreshRate,
                             onCentralBankInfoClick = { showCentralBankSheet = true }
@@ -639,6 +643,7 @@ private fun PremiumBearDebitCard(
 @Composable
 private fun ExpressiveQuickActionsDock(
     isRefreshingRate: Boolean,
+    onBearPayClick: () -> Unit,
     onTransferClick: () -> Unit,
     onRefreshRateClick: () -> Unit,
     onCentralBankInfoClick: () -> Unit,
@@ -648,38 +653,73 @@ private fun ExpressiveQuickActionsDock(
         modifier = modifier
             .fillMaxWidth()
             .testTag("dashboard_quick_actions_group"),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         QuickActionTile(
-            asset = BearAsset.TRANSFER_SEND,
-            label = "Transfer",
-            subtitle = "Kirim Bear",
+            label = stringResource(id = R.string.dashboard_action_bearpay),
             highlighted = true,
             isLoading = false,
+            onClick = onBearPayClick,
+            icon = {
+                BearKitIcon2(
+                    asset = BearAsset2.QR_CODE,
+                    contentDescription = null,
+                    size = 38.dp,
+                    shape = RoundedCornerShape(12.dp)
+                )
+            },
+            modifier = Modifier
+                .weight(1f)
+                .testTag("dashboard_action_bearpay")
+        )
+        QuickActionTile(
+            label = "Transfer",
+            highlighted = false,
+            isLoading = false,
             onClick = onTransferClick,
+            icon = {
+                BearKitIcon(
+                    asset = BearAsset.TRANSFER_SEND,
+                    contentDescription = null,
+                    size = 38.dp,
+                    shape = RoundedCornerShape(12.dp)
+                )
+            },
             modifier = Modifier
                 .weight(1f)
                 .testTag("dashboard_action_transfer")
         )
         QuickActionTile(
-            asset = BearAsset.REFRESH_RATE,
-            label = "Refresh Kurs",
-            subtitle = "Update live",
+            label = "Kurs",
             highlighted = false,
             isLoading = isRefreshingRate,
             onClick = onRefreshRateClick,
+            icon = {
+                BearKitIcon(
+                    asset = BearAsset.REFRESH_RATE,
+                    contentDescription = null,
+                    size = 38.dp,
+                    shape = RoundedCornerShape(12.dp)
+                )
+            },
             modifier = Modifier
                 .weight(1f)
                 .testTag("dashboard_action_refresh_rate")
         )
         QuickActionTile(
-            asset = BearAsset.CENTRAL_BANK,
-            label = "Bank Sentral",
-            subtitle = "Info & Rumus",
+            label = "Sentral",
             highlighted = false,
             isLoading = false,
             onClick = onCentralBankInfoClick,
+            icon = {
+                BearKitIcon(
+                    asset = BearAsset.CENTRAL_BANK,
+                    contentDescription = null,
+                    size = 38.dp,
+                    shape = RoundedCornerShape(12.dp)
+                )
+            },
             modifier = Modifier
                 .weight(1f)
                 .testTag("dashboard_action_central_bank")
@@ -689,12 +729,11 @@ private fun ExpressiveQuickActionsDock(
 
 @Composable
 private fun QuickActionTile(
-    asset: BearAsset,
     label: String,
-    subtitle: String,
     highlighted: Boolean,
     isLoading: Boolean,
     onClick: () -> Unit,
+    icon: @Composable () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colorScheme = MaterialTheme.colorScheme
@@ -713,7 +752,7 @@ private fun QuickActionTile(
         colorScheme.surfaceContainerLow
     }
     val borderColor = if (highlighted) {
-        colorScheme.secondary.copy(alpha = 0.65f)
+        colorScheme.secondary.copy(alpha = 0.7f)
     } else {
         colorScheme.outlineVariant.copy(alpha = 0.55f)
     }
@@ -721,11 +760,6 @@ private fun QuickActionTile(
         colorScheme.onPrimaryContainer
     } else {
         colorScheme.onSurface
-    }
-    val subtitleColor = if (highlighted) {
-        colorScheme.onPrimaryContainer.copy(alpha = 0.78f)
-    } else {
-        colorScheme.onSurfaceVariant
     }
 
     Surface(
@@ -738,7 +772,7 @@ private fun QuickActionTile(
         shadowElevation = if (highlighted) 3.dp else 0.dp,
         border = BorderStroke(1.dp, borderColor),
         modifier = modifier
-            .height(106.dp)
+            .height(92.dp)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -747,47 +781,30 @@ private fun QuickActionTile(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 8.dp, vertical = 12.dp),
+                .padding(horizontal = 6.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
+            verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
         ) {
             Box(
-                modifier = Modifier.size(42.dp),
+                modifier = Modifier.size(38.dp),
                 contentAlignment = Alignment.Center
             ) {
                 if (isLoading) {
-                    LoadingIndicator(modifier = Modifier.size(28.dp))
+                    LoadingIndicator(modifier = Modifier.size(26.dp))
                 } else {
-                    BearKitIcon(
-                        asset = asset,
-                        contentDescription = null,
-                        size = 42.dp,
-                        shape = RoundedCornerShape(14.dp)
-                    )
+                    icon()
                 }
             }
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(1.dp)
-            ) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = titleColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = subtitleColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center
-                )
-            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = titleColor,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
         }
     }
 }
@@ -984,6 +1001,7 @@ private fun TransactionItemCard(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val extended = BearTheme.extendedColors
+    val isMerchantPay = transaction.txType.equals("MERCHANT_PAY", ignoreCase = true)
     val isIncoming = transaction.isIncomingFor(activeAccountNumber)
     val accentColor = if (isIncoming) extended.incomingAmount else extended.outgoingAmount
     val counterparty = if (isIncoming) {
@@ -992,7 +1010,11 @@ private fun TransactionItemCard(
         transaction.receiverAccount?.takeIf { it.isNotBlank() } ?: "Rekening Bear"
     }
     val titleText = transaction.note?.takeIf { it.isNotBlank() }
-        ?: if (isIncoming) "Terima Bear dari $counterparty" else "Transfer ke $counterparty"
+        ?: when {
+            isMerchantPay -> "BearPay • $counterparty"
+            isIncoming -> "Terima Bear dari $counterparty"
+            else -> "Transfer ke $counterparty"
+        }
 
     Card(
         onClick = onClick,
@@ -1010,12 +1032,21 @@ private fun TransactionItemCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            BearKitIcon(
-                asset = if (isIncoming) BearAsset.TX_INCOMING else BearAsset.TX_OUTGOING,
-                contentDescription = if (isIncoming) "Transaksi masuk" else "Transaksi keluar",
-                size = 44.dp,
-                shape = RoundedCornerShape(14.dp)
-            )
+            if (isMerchantPay) {
+                BearKitIcon2(
+                    asset = BearAsset2.QR_CODE,
+                    contentDescription = "Pembayaran BearPay",
+                    size = 44.dp,
+                    shape = RoundedCornerShape(14.dp)
+                )
+            } else {
+                BearKitIcon(
+                    asset = if (isIncoming) BearAsset.TX_INCOMING else BearAsset.TX_OUTGOING,
+                    contentDescription = if (isIncoming) "Transaksi masuk" else "Transaksi keluar",
+                    size = 44.dp,
+                    shape = RoundedCornerShape(14.dp)
+                )
+            }
 
             Column(
                 modifier = Modifier.weight(1f),
@@ -1029,7 +1060,11 @@ private fun TransactionItemCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "$counterparty • ${CurrencyFormatter.formatIsoDate(transaction.createdAt)}",
+                    text = if (isMerchantPay) {
+                        "BearPay • $counterparty • ${CurrencyFormatter.formatIsoDate(transaction.createdAt)}"
+                    } else {
+                        "$counterparty • ${CurrencyFormatter.formatIsoDate(transaction.createdAt)}"
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -1265,11 +1300,11 @@ private val previewDashboardState = DashboardUiState(
         BearTransaction(
             id = "tx-2",
             senderAccount = "BR-8421-9042",
-            receiverAccount = "BR-5566-7788",
-            amount = 20.0,
-            rateIdrAtTx = 610.0,
-            txType = "TRANSFER",
-            note = "Patungan nonton malam minggu",
+            receiverAccount = "BR-9900-1122",
+            amount = 45.0,
+            rateIdrAtTx = 625.0,
+            txType = "MERCHANT_PAY",
+            note = "Dita Shop - Boneka Beruang Madu (BP-A1B2C3)",
             createdAt = "2026-12-12T18:10:00Z"
         )
     )
@@ -1292,6 +1327,7 @@ private fun DashboardLightPreview() {
             onDismissReceipt = {},
             onSnackbarMessage = {},
             onNavigateToTransfer = {},
+            onNavigateToBearPay = {},
             onLogout = {}
         )
     }
@@ -1314,6 +1350,7 @@ private fun DashboardDarkPreview() {
             onDismissReceipt = {},
             onSnackbarMessage = {},
             onNavigateToTransfer = {},
+            onNavigateToBearPay = {},
             onLogout = {}
         )
     }

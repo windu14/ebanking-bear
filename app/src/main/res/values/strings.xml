@@ -33,4 +33,20 @@
     <string name="transfer_confirm_button">Kirim Sekarang</string>
     <string name="transfer_receipt_title">Transfer Bear Berhasil</string>
     <string name="transfer_receipt_done">Kembali ke Beranda</string>
+    <string name="dashboard_action_bearpay">Bayar QR</string>
+    <string name="bearpay_title">BearPay QR</string>
+    <string name="bearpay_back_cd">Kembali ke beranda</string>
+    <string name="bearpay_hero_title">Bayar Toko Web dengan Bear</string>
+    <string name="bearpay_hero_subtitle">Scan QR tagihan dari toko web seperti Dita Shop atau masukkan kode pembayaran secara manual.</string>
+    <string name="bearpay_scan_button">Scan QR Toko</string>
+    <string name="bearpay_manual_title">Kode Pembayaran Manual</string>
+    <string name="bearpay_code_label">Kode Pembayaran</string>
+    <string name="bearpay_code_placeholder">Contoh: BP-A1B2C3</string>
+    <string name="bearpay_paste_button">Tempel</string>
+    <string name="bearpay_check_button">Cek Tagihan</string>
+    <string name="bearpay_pay_now_button">Bayar Sekarang</string>
+    <string name="bearpay_already_paid_banner">Tagihan ini sudah dibayar lunas</string>
+    <string name="bearpay_confirm_pin_title">Konfirmasi BearPay</string>
+    <string name="bearpay_confirm_pay_button">Konfirmasi &amp; Bayar</string>
+    <string name="bearpay_receipt_done">Selesai &amp; Kembali</string>
 </resources>

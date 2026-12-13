@@ -290,7 +290,12 @@ fun OfficialReceiptCard(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = if (receipt.isIncoming) "DANA MASUK BERHASIL" else "TRANSFER BERHASIL",
+                        text = when {
+                            receipt.isIncoming -> "DANA MASUK BERHASIL"
+                            receipt.txType.equals("MERCHANT_PAY", ignoreCase = true) ->
+                                "PEMBAYARAN BEARPAY BERHASIL"
+                            else -> "TRANSFER BERHASIL"
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = if (receipt.isIncoming) extended.incomingAmount else colorScheme.primary

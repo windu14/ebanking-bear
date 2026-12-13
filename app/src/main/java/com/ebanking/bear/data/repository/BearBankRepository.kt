@@ -3,8 +3,10 @@ package com.ebanking.bear.data.repository
 
 import com.ebanking.bear.data.local.SessionManager
 import com.ebanking.bear.data.model.BearAccount
+import com.ebanking.bear.data.model.BearInvoice
 import com.ebanking.bear.data.model.DashboardPayload
 import com.ebanking.bear.data.model.EconomySnapshot
+import com.ebanking.bear.data.model.PayInvoiceResponse
 import com.ebanking.bear.data.model.RegisterBearAccountRequest
 import com.ebanking.bear.data.model.SupabaseApiException
 import com.ebanking.bear.data.model.TransferBearRequest
@@ -217,6 +219,55 @@ class BearBankRepository(
                     amount = amount,
                     note = note.trim().take(120)
                 )
+            )
+        }
+    }
+
+    suspend fun lookupInvoice(rawCode: String): Result<BearInvoice> {
+        val cleanCode = BearSupabaseApi.normalizePaymentCode(rawCode)
+        if (cleanCode.length < 3) {
+            return Result.failure(
+                IllegalArgumentException("Kode pembayaran tidak valid. Contoh format: BP-A1B2C3.")
+            )
+        }
+        return runSafeApiCall {
+            api.getInvoiceByCode(cleanCode)
+                ?: throw SupabaseApiException(
+                    "Tagihan dengan kode $cleanCode tidak ditemukan.",
+                    404
+                )
+        }
+    }
+
+    suspend fun payBearInvoice(
+        rawPaymentCode: String,
+        senderAccount: String,
+        pin: String
+    ): Result<PayInvoiceResponse> {
+        val cleanCode = BearSupabaseApi.normalizePaymentCode(rawPaymentCode)
+        val normalizedSender = CurrencyFormatter.normalizeAccountNumber(senderAccount)
+
+        if (cleanCode.length < 3) {
+            return Result.failure(
+                IllegalArgumentException("Kode pembayaran tidak valid.")
+            )
+        }
+        if (!CurrencyFormatter.isValidAccountNumber(normalizedSender)) {
+            return Result.failure(
+                IllegalArgumentException("Nomor rekening aktif tidak valid.")
+            )
+        }
+        if (!CurrencyFormatter.isValidPin(pin)) {
+            return Result.failure(
+                IllegalArgumentException("PIN wajib terdiri dari 6 digit angka.")
+            )
+        }
+
+        return runSafeApiCall {
+            api.payBearInvoice(
+                paymentCode = cleanCode,
+                senderAccount = normalizedSender,
+                pin = pin
             )
         }
     }

@@ -5,10 +5,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ebanking.bear.data.model.AccountStats
 import com.ebanking.bear.data.model.BearAccount
+import com.ebanking.bear.data.model.BearInvoice
 import com.ebanking.bear.data.model.BearTransaction
 import com.ebanking.bear.data.model.EconomySnapshot
 import com.ebanking.bear.data.model.TransactionFilter
 import com.ebanking.bear.data.model.TransferReceipt
+import com.ebanking.bear.data.remote.BearSupabaseApi
 import com.ebanking.bear.data.repository.BearBankRepository
 import com.ebanking.bear.util.CurrencyFormatter
 import java.util.UUID
@@ -133,6 +135,20 @@ data class TransferUiState(
         get() = CurrencyFormatter.parseBearAmount(amountInput)
 }
 
+data class BearPayUiState(
+    val codeInput: String = "",
+    val isLookingUp: Boolean = false,
+    val activeInvoice: BearInvoice? = null,
+    val lookupError: String? = null,
+    val isConfirmSheetVisible: Boolean = false,
+    val pinInput: String = "",
+    val isPinVisible: Boolean = false,
+    val isPayingInvoice: Boolean = false,
+    val payError: String? = null,
+    val paidInvoiceTransaction: BearTransaction? = null,
+    val paidInvoiceReceipt: TransferReceipt? = null
+)
+
 sealed interface BearUiEvent {
     data class ShowSnackbar(val message: String) : BearUiEvent
 }
@@ -155,6 +171,9 @@ class BearBankViewModel(
 
     private val _transferState = MutableStateFlow(TransferUiState())
     val transferState: StateFlow<TransferUiState> = _transferState.asStateFlow()
+
+    private val _bearPayState = MutableStateFlow(BearPayUiState())
+    val bearPayState: StateFlow<BearPayUiState> = _bearPayState.asStateFlow()
 
     private val _events = MutableSharedFlow<BearUiEvent>(extraBufferCapacity = 8)
     val events: SharedFlow<BearUiEvent> = _events.asSharedFlow()
@@ -179,6 +198,7 @@ class BearBankViewModel(
                         )
                     }
                     _accountState.value = AccountUiState()
+                    _bearPayState.value = BearPayUiState()
                 } else {
                     _sessionState.value = SessionState.LoggedIn(accountNumber)
                     loadDashboard(accountNumber)
@@ -362,6 +382,7 @@ class BearBankViewModel(
         viewModelScope.launch {
             repository.logout()
             resetTransferForm()
+            resetBearPayForm()
             _events.tryEmit(BearUiEvent.ShowSnackbar("Anda telah keluar dari E-Banking Bear."))
         }
     }
@@ -729,5 +750,215 @@ class BearBankViewModel(
 
     fun dismissReceiptAndReset() {
         resetTransferForm()
+    }
+
+    // --- BearPay (QR / Merchant Invoice) Actions ---
+
+    fun resetBearPayForm() {
+        _bearPayState.value = BearPayUiState()
+    }
+
+    fun onBearPayCodeChanged(value: String) {
+        val cleaned = value.trimStart().uppercase()
+            .filter { it.isLetterOrDigit() || it == '-' || it == '_' || it == ':' }
+            .take(40)
+        _bearPayState.update {
+            it.copy(
+                codeInput = cleaned,
+                lookupError = null
+            )
+        }
+    }
+
+    fun lookupInvoice(codeOrQr: String) {
+        val cleanCode = BearSupabaseApi.normalizePaymentCode(codeOrQr)
+        if (cleanCode.length < 3) {
+            val msg = "Masukkan kode pembayaran yang valid (contoh: BP-A1B2C3)."
+            _bearPayState.update {
+                it.copy(
+                    codeInput = cleanCode,
+                    lookupError = msg
+                )
+            }
+            _events.tryEmit(BearUiEvent.ShowSnackbar(msg))
+            return
+        }
+
+        if (_bearPayState.value.isLookingUp) return
+
+        viewModelScope.launch {
+            _bearPayState.update {
+                it.copy(
+                    codeInput = cleanCode,
+                    isLookingUp = true,
+                    lookupError = null,
+                    payError = null
+                )
+            }
+            repository.lookupInvoice(cleanCode).fold(
+                onSuccess = { invoice ->
+                    _bearPayState.update {
+                        it.copy(
+                            codeInput = invoice.paymentCode,
+                            isLookingUp = false,
+                            activeInvoice = invoice,
+                            lookupError = null,
+                            payError = null
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    val msg = error.message ?: "Tagihan tidak ditemukan."
+                    _bearPayState.update {
+                        it.copy(
+                            isLookingUp = false,
+                            activeInvoice = null,
+                            lookupError = msg
+                        )
+                    }
+                    _events.tryEmit(BearUiEvent.ShowSnackbar(msg))
+                }
+            )
+        }
+    }
+
+    fun openBearPayConfirmation() {
+        val invoice = _bearPayState.value.activeInvoice ?: return
+        val sender = _dashboardState.value.account
+        val error = when {
+            sender == null -> "Sesi akun tidak ditemukan. Silakan muat ulang."
+            !invoice.isPending -> "Tagihan ini sudah tidak dapat dibayar."
+            sender.balance < invoice.amountBear -> "Saldo Bear tidak mencukupi untuk tagihan ini."
+            else -> null
+        }
+        if (error != null) {
+            _bearPayState.update { it.copy(payError = error) }
+            _events.tryEmit(BearUiEvent.ShowSnackbar(error))
+            return
+        }
+
+        _bearPayState.update {
+            it.copy(
+                isConfirmSheetVisible = true,
+                pinInput = "",
+                isPinVisible = false,
+                payError = null
+            )
+        }
+    }
+
+    fun dismissBearPayConfirmation() {
+        if (_bearPayState.value.isPayingInvoice) return
+        _bearPayState.update {
+            it.copy(
+                isConfirmSheetVisible = false,
+                pinInput = "",
+                payError = null
+            )
+        }
+    }
+
+    fun onBearPayPinChanged(value: String) {
+        val digitsOnly = value.filter { it.isDigit() }.take(6)
+        _bearPayState.update { it.copy(pinInput = digitsOnly, payError = null) }
+    }
+
+    fun onToggleBearPayPinVisibility() {
+        _bearPayState.update { it.copy(isPinVisible = !it.isPinVisible) }
+    }
+
+    fun payActiveInvoice(pin: String = _bearPayState.value.pinInput) {
+        val current = _bearPayState.value
+        val invoice = current.activeInvoice ?: return
+        val sender = _dashboardState.value.account ?: return
+        if (current.isPayingInvoice) return
+
+        if (!CurrencyFormatter.isValidPin(pin)) {
+            val msg = "Masukkan 6 digit PIN untuk mengonfirmasi pembayaran."
+            _bearPayState.update { it.copy(payError = msg) }
+            _events.tryEmit(BearUiEvent.ShowSnackbar(msg))
+            return
+        }
+
+        viewModelScope.launch {
+            _bearPayState.update { it.copy(isPayingInvoice = true, payError = null) }
+            repository.payBearInvoice(
+                rawPaymentCode = invoice.paymentCode,
+                senderAccount = sender.accountNumber,
+                pin = pin
+            ).fold(
+                onSuccess = { response ->
+                    val tx = response.transaction
+                    val paidInvoice = response.invoice
+                    val cleanRefId = "BPY-${tx.id.replace("-", "").take(10).uppercase()}"
+                    val receipt = TransferReceipt(
+                        referenceId = cleanRefId,
+                        timestampDisplay = CurrencyFormatter.formatIsoDate(
+                            paidInvoice.paidAt ?: tx.createdAt
+                        ),
+                        senderAccount = sender.accountNumber,
+                        receiverAccount = paidInvoice.merchantAccount,
+                        receiverName = paidInvoice.merchantName,
+                        amountBear = tx.amount,
+                        rateIdrAtTx = tx.rateIdrAtTx,
+                        amountIdr = tx.amount * tx.rateIdrAtTx,
+                        note = tx.note?.takeIf { it.isNotBlank() }
+                            ?: "${paidInvoice.productName} (${paidInvoice.paymentCode})",
+                        newBalance = response.newBalance,
+                        isIncoming = false,
+                        txType = tx.txType.ifBlank { "MERCHANT_PAY" }
+                    )
+
+                    _dashboardState.update { dash ->
+                        dash.copy(
+                            account = dash.account?.copy(balance = response.newBalance)
+                        )
+                    }
+                    _bearPayState.update {
+                        it.copy(
+                            isPayingInvoice = false,
+                            isConfirmSheetVisible = false,
+                            pinInput = "",
+                            payError = null,
+                            activeInvoice = paidInvoice,
+                            paidInvoiceTransaction = tx,
+                            paidInvoiceReceipt = receipt
+                        )
+                    }
+                    _events.tryEmit(
+                        BearUiEvent.ShowSnackbar(
+                            "Pembayaran ${paidInvoice.merchantName} berhasil!"
+                        )
+                    )
+                    refreshDashboard()
+                },
+                onFailure = { error ->
+                    val msg = error.message ?: "Pembayaran BearPay gagal diproses."
+                    _bearPayState.update { it.copy(isPayingInvoice = false, payError = msg) }
+                    _events.tryEmit(BearUiEvent.ShowSnackbar(msg))
+                }
+            )
+        }
+    }
+
+    fun clearActiveInvoice() {
+        _bearPayState.update {
+            it.copy(
+                activeInvoice = null,
+                lookupError = null,
+                payError = null,
+                isConfirmSheetVisible = false,
+                pinInput = ""
+            )
+        }
+    }
+
+    fun clearPaidInvoiceTransaction() {
+        _bearPayState.update {
+            it.copy(
+                paidInvoiceTransaction = null,
+                paidInvoiceReceipt = null
+            )
+        }
     }
 }

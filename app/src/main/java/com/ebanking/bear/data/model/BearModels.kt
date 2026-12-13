@@ -124,6 +124,43 @@ data class TransferReceipt(
     val txType: String = "TRANSFER"
 )
 
+@Serializable
+data class BearInvoice(
+    @SerialName("id") val id: String,
+    @SerialName("payment_code") val paymentCode: String,
+    @SerialName("merchant_account") val merchantAccount: String,
+    @SerialName("merchant_name") val merchantName: String,
+    @SerialName("product_id") val productId: String? = null,
+    @SerialName("product_name") val productName: String,
+    @SerialName("amount_bear") val amountBear: Double,
+    @SerialName("rate_idr_at_create") val rateIdrAtCreate: Double = 500.0,
+    @SerialName("status") val status: String = "PENDING",
+    @SerialName("payer_account") val payerAccount: String? = null,
+    @SerialName("paid_at") val paidAt: String? = null,
+    @SerialName("created_at") val createdAt: String = ""
+) {
+    val isPending: Boolean
+        get() = status.equals("PENDING", ignoreCase = true)
+
+    val isPaid: Boolean
+        get() = status.equals("PAID", ignoreCase = true)
+}
+
+@Serializable
+data class PayInvoiceRequest(
+    @SerialName("p_payment_code") val paymentCode: String,
+    @SerialName("p_sender_account") val senderAccount: String,
+    @SerialName("p_pin") val pin: String
+)
+
+@Serializable
+data class PayInvoiceResponse(
+    @SerialName("status") val status: String,
+    @SerialName("new_balance") val newBalance: Double,
+    @SerialName("invoice") val invoice: BearInvoice,
+    @SerialName("transaction") val transaction: BearTransaction
+)
+
 class SupabaseApiException(
     override val message: String,
     val statusCode: Int

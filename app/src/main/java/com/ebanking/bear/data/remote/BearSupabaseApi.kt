@@ -2,8 +2,11 @@
 package com.ebanking.bear.data.remote
 
 import com.ebanking.bear.data.model.BearAccount
+import com.ebanking.bear.data.model.BearInvoice
 import com.ebanking.bear.data.model.BearTransaction
 import com.ebanking.bear.data.model.EconomySnapshot
+import com.ebanking.bear.data.model.PayInvoiceRequest
+import com.ebanking.bear.data.model.PayInvoiceResponse
 import com.ebanking.bear.data.model.RegisterBearAccountRequest
 import com.ebanking.bear.data.model.SupabaseApiException
 import com.ebanking.bear.data.model.SupabaseErrorResponse
@@ -145,6 +148,51 @@ class BearSupabaseApi(
             }
         }
         return parseListResponse(response, BearTransaction.serializer())
+    }
+
+    suspend fun getInvoiceByCode(rawCode: String): BearInvoice? {
+        val cleanCode = normalizePaymentCode(rawCode)
+        if (cleanCode.isBlank()) return null
+
+        val response = httpClient.get("merchant_invoices") {
+            url {
+                parameters.append("payment_code", "eq.$cleanCode")
+                parameters.append("select", "*")
+            }
+        }
+        val invoices = parseListResponse(response, BearInvoice.serializer())
+        return invoices.firstOrNull()
+    }
+
+    suspend fun payBearInvoice(
+        paymentCode: String,
+        senderAccount: String,
+        pin: String
+    ): PayInvoiceResponse {
+        val cleanCode = normalizePaymentCode(paymentCode)
+        val response = httpClient.post("rpc/pay_bear_invoice") {
+            contentType(ContentType.Application.Json)
+            setBody(
+                PayInvoiceRequest(
+                    paymentCode = cleanCode,
+                    senderAccount = senderAccount,
+                    pin = pin
+                )
+            )
+        }
+        return parseSingleOrArrayResponse(response, PayInvoiceResponse.serializer())
+    }
+
+    companion object {
+        fun normalizePaymentCode(rawCode: String): String {
+            val trimmed = rawCode.trim().uppercase()
+            val withoutPrefix = if (trimmed.startsWith("BEARPAY:")) {
+                trimmed.removePrefix("BEARPAY:").trim()
+            } else {
+                trimmed
+            }
+            return withoutPrefix.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.take(32)
+        }
     }
 
     private suspend fun <T> parseSingleOrArrayResponse(

@@ -49,6 +49,7 @@ import com.ebanking.bear.ui.components.BearKitIcon
 import com.ebanking.bear.ui.components.BearKitIcon2
 import com.ebanking.bear.ui.screens.AccountScreen
 import com.ebanking.bear.ui.screens.AuthScreen
+import com.ebanking.bear.ui.screens.BearPayScreen
 import com.ebanking.bear.ui.screens.DashboardScreen
 import com.ebanking.bear.ui.screens.TransferScreen
 import com.ebanking.bear.ui.state.BearBankViewModel
@@ -68,6 +69,9 @@ data object AccountRoute
 
 @Serializable
 data object TransferRoute
+
+@Serializable
+data object BearPayRoute
 
 @Composable
 fun BearNavGraph(
@@ -178,6 +182,12 @@ fun BearNavGraph(
                                 launchSingleTop = true
                             }
                         },
+                        onNavigateToBearPay = {
+                            viewModel.resetBearPayForm()
+                            navController.navigate(BearPayRoute) {
+                                launchSingleTop = true
+                            }
+                        },
                         bottomBar = bottomNavBar
                     )
                 }
@@ -192,6 +202,16 @@ fun BearNavGraph(
 
                 composable<TransferRoute> {
                     TransferScreen(
+                        viewModel = viewModel,
+                        snackbarHostState = snackbarHostState,
+                        onNavigateBack = {
+                            navController.popBackStack()
+                        }
+                    )
+                }
+
+                composable<BearPayRoute> {
+                    BearPayScreen(
                         viewModel = viewModel,
                         snackbarHostState = snackbarHostState,
                         onNavigateBack = {
