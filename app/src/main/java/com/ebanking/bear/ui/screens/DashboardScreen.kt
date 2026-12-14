@@ -79,8 +79,10 @@ import com.ebanking.bear.data.model.BearAccount
 import com.ebanking.bear.data.model.BearTransaction
 import com.ebanking.bear.data.model.EconomySnapshot
 import com.ebanking.bear.data.model.TransactionFilter
+import com.ebanking.bear.ui.components.BearAmountText
 import com.ebanking.bear.ui.components.BearAsset
 import com.ebanking.bear.ui.components.BearAsset2
+import com.ebanking.bear.ui.components.BearCurrencyIcon
 import com.ebanking.bear.ui.components.BearKitIcon
 import com.ebanking.bear.ui.components.BearKitIcon2
 import com.ebanking.bear.ui.components.BearReceiptDialog
@@ -563,10 +565,13 @@ private fun PremiumBearDebitCard(
                         label = "balance_visibility_anim"
                     ) { hidden ->
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(
-                                text = if (hidden) "B ••••••" else CurrencyFormatter.formatBear(balanceBear),
+                            BearAmountText(
+                                amount = balanceBear,
+                                hidden = hidden,
                                 style = BearNumericStyles.balancePrimary,
-                                color = extended.debitCardTextPrimary
+                                color = extended.debitCardTextPrimary,
+                                iconSize = 32.dp,
+                                iconSpacing = 6.dp
                             )
                             Surface(
                                 shape = CircleShape,
@@ -921,12 +926,24 @@ private fun CentralBankLiveCard(
                         style = MaterialTheme.typography.labelLarge,
                         color = colorScheme.onPrimaryContainer
                     )
-                    Text(
-                        text = "1 Bear = ${CurrencyFormatter.formatIdr(currentRate)}",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = colorScheme.primary,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "1",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = colorScheme.primary,
+                            fontWeight = FontWeight.Bold
+                        )
+                        BearCurrencyIcon(size = 20.dp, contentDescription = null)
+                        Text(
+                            text = "= ${CurrencyFormatter.formatIdr(currentRate)}",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = colorScheme.primary,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
 
@@ -975,9 +992,16 @@ private fun CentralBankLiveCard(
                             shape = CircleShape
                         )
                         Text(
-                            text = "Brankas: ${CurrencyFormatter.formatBear(vaultBalance)}",
+                            text = "Brankas:",
                             style = MaterialTheme.typography.bodySmall,
                             color = colorScheme.onSurfaceVariant
+                        )
+                        BearAmountText(
+                            amount = vaultBalance,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colorScheme.onSurfaceVariant,
+                            iconSize = 14.dp,
+                            iconSpacing = 2.dp
                         )
                     }
                     Text(
@@ -1081,10 +1105,14 @@ private fun TransactionItemCard(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-                Text(
-                    text = CurrencyFormatter.formatSignedBear(transaction.amount, isIncoming),
+                BearAmountText(
+                    amount = transaction.amount,
+                    signed = true,
+                    isIncoming = isIncoming,
                     style = BearNumericStyles.transactionAmount,
-                    color = accentColor
+                    color = accentColor,
+                    iconSize = 16.dp,
+                    iconSpacing = 2.dp
                 )
                 Text(
                     text = CurrencyFormatter.formatIdr(transaction.amount * transaction.rateIdrAtTx),
@@ -1230,11 +1258,61 @@ private fun CentralBankInfoBottomSheet(
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                EconomyMetricRow("Suplai Maksimal (Hard Cap)", "${CurrencyFormatter.formatBearWhole(maxSupply)} Bear")
-                EconomyMetricRow("Bear Beredar di Nasabah", CurrencyFormatter.formatBear(circulating))
-                EconomyMetricRow("Sisa Brankas Bank Sentral", CurrencyFormatter.formatBear(vault))
-                EconomyMetricRow("Kurs Live Saat Ini", "1 Bear = ${CurrencyFormatter.formatIdr(currentRate)}")
-                EconomyMetricRow("Kapitalisasi Beredar", CurrencyFormatter.formatIdr(circulatingIdr))
+                EconomyMetricRow(label = "Suplai Maksimal (Hard Cap)") {
+                    BearAmountText(
+                        amount = maxSupply,
+                        wholeNumberOnly = true,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colorScheme.onSurface,
+                        fontWeight = FontWeight.SemiBold,
+                        iconSize = 16.dp,
+                        iconSpacing = 3.dp
+                    )
+                }
+                EconomyMetricRow(label = "Bear Beredar di Nasabah") {
+                    BearAmountText(
+                        amount = circulating,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colorScheme.onSurface,
+                        fontWeight = FontWeight.SemiBold,
+                        iconSize = 16.dp,
+                        iconSpacing = 3.dp
+                    )
+                }
+                EconomyMetricRow(label = "Sisa Brankas Bank Sentral") {
+                    BearAmountText(
+                        amount = vault,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colorScheme.onSurface,
+                        fontWeight = FontWeight.SemiBold,
+                        iconSize = 16.dp,
+                        iconSpacing = 3.dp
+                    )
+                }
+                EconomyMetricRow(label = "Kurs Live Saat Ini") {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "1",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = colorScheme.onSurface,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        BearCurrencyIcon(size = 15.dp, contentDescription = null)
+                        Text(
+                            text = "= ${CurrencyFormatter.formatIdr(currentRate)}",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = colorScheme.onSurface,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+                EconomyMetricRow(
+                    label = "Kapitalisasi Beredar",
+                    value = CurrencyFormatter.formatIdr(circulatingIdr)
+                )
             }
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -1245,7 +1323,8 @@ private fun CentralBankInfoBottomSheet(
 @Composable
 private fun EconomyMetricRow(
     label: String,
-    value: String
+    value: String? = null,
+    valueContent: (@Composable () -> Unit)? = null
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Row(
@@ -1260,12 +1339,16 @@ private fun EconomyMetricRow(
             style = MaterialTheme.typography.bodyMedium,
             color = colorScheme.onSurfaceVariant
         )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleSmall,
-            color = colorScheme.onSurface,
-            fontWeight = FontWeight.SemiBold
-        )
+        if (valueContent != null) {
+            valueContent()
+        } else {
+            Text(
+                text = value.orEmpty(),
+                style = MaterialTheme.typography.titleSmall,
+                color = colorScheme.onSurface,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
     }
 }
 

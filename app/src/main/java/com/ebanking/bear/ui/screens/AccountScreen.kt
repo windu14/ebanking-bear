@@ -92,6 +92,7 @@ import com.ebanking.bear.data.model.AccountStats
 import com.ebanking.bear.data.model.BearAccount
 import com.ebanking.bear.data.model.BearTransaction
 import com.ebanking.bear.data.model.EconomySnapshot
+import com.ebanking.bear.ui.components.BearAmountText
 import com.ebanking.bear.ui.components.BearAsset
 import com.ebanking.bear.ui.components.BearAsset2
 import com.ebanking.bear.ui.components.BearKitIcon
@@ -460,15 +461,14 @@ private fun InteractiveVirtualBearCard(
                     }
 
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = if (isBalanceHidden) {
-                                "B ••••••"
-                            } else {
-                                CurrencyFormatter.formatBear(account?.balance ?: 0.0)
-                            },
+                        BearAmountText(
+                            amount = account?.balance ?: 0.0,
+                            hidden = isBalanceHidden,
                             style = MaterialTheme.typography.headlineMedium,
                             color = extended.debitCardTextPrimary,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            iconSize = 26.dp,
+                            iconSpacing = 5.dp
                         )
                         Text(
                             text = if (isBalanceHidden) {
@@ -608,7 +608,6 @@ private fun AccountStatisticsSection(
         ) {
             StatMetricCard(
                 label = "Total Masuk",
-                value = CurrencyFormatter.formatSignedBear(stats.totalIncomingBear, true),
                 subLabel = "${stats.incomingCount} transaksi",
                 valueColor = extended.incomingAmount,
                 icon = {
@@ -619,11 +618,22 @@ private fun AccountStatisticsSection(
                         shape = RoundedCornerShape(10.dp)
                     )
                 },
+                valueContent = {
+                    BearAmountText(
+                        amount = stats.totalIncomingBear,
+                        signed = true,
+                        isIncoming = true,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = extended.incomingAmount,
+                        iconSize = 16.dp,
+                        iconSpacing = 2.dp
+                    )
+                },
                 modifier = Modifier.weight(1f)
             )
             StatMetricCard(
                 label = "Total Keluar",
-                value = CurrencyFormatter.formatSignedBear(stats.totalOutgoingBear, false),
                 subLabel = "${stats.outgoingCount} transaksi",
                 valueColor = extended.outgoingAmount,
                 icon = {
@@ -632,6 +642,18 @@ private fun AccountStatisticsSection(
                         contentDescription = null,
                         size = 34.dp,
                         shape = RoundedCornerShape(10.dp)
+                    )
+                },
+                valueContent = {
+                    BearAmountText(
+                        amount = stats.totalOutgoingBear,
+                        signed = true,
+                        isIncoming = false,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = extended.outgoingAmount,
+                        iconSize = 16.dp,
+                        iconSpacing = 2.dp
                     )
                 },
                 modifier = Modifier.weight(1f)
@@ -679,11 +701,12 @@ private fun AccountStatisticsSection(
 @Composable
 private fun StatMetricCard(
     label: String,
-    value: String,
     subLabel: String,
     valueColor: Color,
     icon: @Composable () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    value: String? = null,
+    valueContent: (@Composable () -> Unit)? = null
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Card(
@@ -711,14 +734,18 @@ private fun StatMetricCard(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = valueColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            if (valueContent != null) {
+                valueContent()
+            } else {
+                Text(
+                    text = value.orEmpty(),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = valueColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
             Text(
                 text = subLabel,
                 style = MaterialTheme.typography.labelSmall,

@@ -78,8 +78,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ebanking.bear.data.model.BearAccount
+import com.ebanking.bear.ui.components.BearAmountText
 import com.ebanking.bear.ui.components.BearAsset
 import com.ebanking.bear.ui.components.BearAsset2
+import com.ebanking.bear.ui.components.BearCurrencyIcon
 import com.ebanking.bear.ui.components.BearKitIcon
 import com.ebanking.bear.ui.components.BearKitIcon2
 import com.ebanking.bear.ui.components.BearReceiptDialog
@@ -234,11 +236,13 @@ fun TransferScreenContent(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                                 )
-                                Text(
-                                    text = CurrencyFormatter.formatBear(senderBalance),
+                                BearAmountText(
+                                    amount = senderBalance,
                                     style = MaterialTheme.typography.titleMedium,
                                     color = colorScheme.onPrimaryContainer,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    iconSize = 18.dp,
+                                    iconSpacing = 4.dp
                                 )
                             }
                         }
@@ -246,13 +250,25 @@ fun TransferScreenContent(
                             shape = CircleShape,
                             color = colorScheme.surface.copy(alpha = 0.85f)
                         ) {
-                            Text(
-                                text = "1 B = ${CurrencyFormatter.formatIdr(currentRateIdr)}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = colorScheme.primary,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Text(
+                                    text = "1",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = colorScheme.primary,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                BearCurrencyIcon(size = 14.dp, contentDescription = null)
+                                Text(
+                                    text = "= ${CurrencyFormatter.formatIdr(currentRateIdr)}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = colorScheme.primary,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
                         }
                     }
                 }
@@ -423,11 +439,10 @@ fun TransferScreenContent(
                                 label = { Text(stringResource(id = R.string.transfer_amount_label)) },
                                 placeholder = { Text("0") },
                                 prefix = {
-                                    Text(
-                                        text = "B ",
-                                        style = MaterialTheme.typography.titleLarge,
-                                        color = colorScheme.secondary,
-                                        fontWeight = FontWeight.Bold
+                                    BearCurrencyIcon(
+                                        size = 24.dp,
+                                        contentDescription = null,
+                                        modifier = Modifier.padding(end = 6.dp)
                                     )
                                 },
                                 textStyle = MaterialTheme.typography.headlineMedium,
@@ -474,10 +489,16 @@ fun TransferScreenContent(
                                         selected = isSelected,
                                         onClick = { onQuickAmountSelected(preset) },
                                         label = {
-                                            Text(
-                                                text = "B ${preset.toLong()}",
-                                                style = MaterialTheme.typography.labelLarge
-                                            )
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                BearCurrencyIcon(size = 15.dp, contentDescription = null)
+                                                Text(
+                                                    text = "${preset.toLong()}",
+                                                    style = MaterialTheme.typography.labelLarge
+                                                )
+                                            }
                                         },
                                         shape = CircleShape,
                                         colors = FilterChipDefaults.filterChipColors(
@@ -636,8 +657,16 @@ private fun TransferConfirmationBottomSheet(
                     )
                     ConfirmationDetailRow(
                         label = "Nominal Bear",
-                        value = CurrencyFormatter.formatBear(amount),
-                        highlight = true
+                        valueContent = {
+                            BearAmountText(
+                                amount = amount,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = colorScheme.primary,
+                                fontWeight = FontWeight.SemiBold,
+                                iconSize = 18.dp,
+                                iconSpacing = 4.dp
+                            )
+                        }
                     )
                     ConfirmationDetailRow(
                         label = "Estimasi Rupiah",
@@ -730,8 +759,9 @@ private fun TransferConfirmationBottomSheet(
 @Composable
 private fun ConfirmationDetailRow(
     label: String,
-    value: String,
-    highlight: Boolean = false
+    value: String? = null,
+    highlight: Boolean = false,
+    valueContent: (@Composable () -> Unit)? = null
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Row(
@@ -744,12 +774,16 @@ private fun ConfirmationDetailRow(
             style = MaterialTheme.typography.bodyMedium,
             color = colorScheme.onSurfaceVariant
         )
-        Text(
-            text = value,
-            style = if (highlight) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
-            color = if (highlight) colorScheme.primary else colorScheme.onSurface,
-            fontWeight = FontWeight.SemiBold
-        )
+        if (valueContent != null) {
+            valueContent()
+        } else {
+            Text(
+                text = value.orEmpty(),
+                style = if (highlight) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
+                color = if (highlight) colorScheme.primary else colorScheme.onSurface,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
     }
 }
 

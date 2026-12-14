@@ -88,8 +88,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ebanking.bear.data.model.BearInvoice
 import com.ebanking.bear.data.remote.BearSupabaseApi
+import com.ebanking.bear.ui.components.BearAmountText
 import com.ebanking.bear.ui.components.BearAsset
 import com.ebanking.bear.ui.components.BearAsset2
+import com.ebanking.bear.ui.components.BearCurrencyIcon
 import com.ebanking.bear.ui.components.BearKitIcon
 import com.ebanking.bear.ui.components.BearKitIcon2
 import com.ebanking.bear.ui.components.BearReceiptDialog
@@ -320,11 +322,13 @@ fun BearPayScreenContent(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                                 )
-                                Text(
-                                    text = CurrencyFormatter.formatBear(userBalanceBear),
+                                BearAmountText(
+                                    amount = userBalanceBear,
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = colorScheme.onPrimaryContainer
+                                    color = colorScheme.onPrimaryContainer,
+                                    iconSize = 18.dp,
+                                    iconSpacing = 4.dp
                                 )
                             }
                         }
@@ -332,13 +336,25 @@ fun BearPayScreenContent(
                             shape = CircleShape,
                             color = colorScheme.surface.copy(alpha = 0.85f)
                         ) {
-                            Text(
-                                text = "1 B = ${CurrencyFormatter.formatIdr(currentRateIdr)}",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = colorScheme.primary,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Text(
+                                    text = "1",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colorScheme.primary
+                                )
+                                BearCurrencyIcon(size = 14.dp, contentDescription = null)
+                                Text(
+                                    text = "= ${CurrencyFormatter.formatIdr(currentRateIdr)}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colorScheme.primary
+                                )
+                            }
                         }
                     }
                 }
@@ -785,10 +801,12 @@ private fun BearInvoiceDetailCard(
                         fontWeight = FontWeight.Bold,
                         color = colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                     )
-                    Text(
-                        text = CurrencyFormatter.formatBear(invoice.amountBear),
+                    BearAmountText(
+                        amount = invoice.amountBear,
                         style = BearNumericStyles.balancePrimary,
-                        color = colorScheme.primary
+                        color = colorScheme.primary,
+                        iconSize = 32.dp,
+                        iconSpacing = 6.dp
                     )
                     Text(
                         text = "≈ ${CurrencyFormatter.formatIdr(liveIdrAmount)} (kurs live)",
@@ -803,16 +821,27 @@ private fun BearInvoiceDetailCard(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 InvoiceDetailRow(label = "Produk / Pesanan", value = invoice.productName)
                 InvoiceDetailRow(label = "Kode Pembayaran", value = invoice.paymentCode, mono = true)
-                InvoiceDetailRow(
-                    label = "Saldo Bear Anda",
-                    value = CurrencyFormatter.formatBear(userBalanceBear)
-                )
-                if (invoice.isPending && hasEnoughBalance) {
-                    InvoiceDetailRow(
-                        label = "Sisa Saldo Setelah Bayar",
-                        value = CurrencyFormatter.formatBear(remainingAfterPay),
-                        highlight = true
+                InvoiceDetailRow(label = "Saldo Bear Anda") {
+                    BearAmountText(
+                        amount = userBalanceBear,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colorScheme.onSurface,
+                        iconSize = 16.dp,
+                        iconSpacing = 3.dp
                     )
+                }
+                if (invoice.isPending && hasEnoughBalance) {
+                    InvoiceDetailRow(label = "Sisa Saldo Setelah Bayar") {
+                        BearAmountText(
+                            amount = remainingAfterPay,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colorScheme.primary,
+                            iconSize = 18.dp,
+                            iconSpacing = 4.dp
+                        )
+                    }
                 }
             }
 
@@ -966,9 +995,10 @@ private fun BearInvoiceDetailCard(
 @Composable
 private fun InvoiceDetailRow(
     label: String,
-    value: String,
+    value: String? = null,
     mono: Boolean = false,
-    highlight: Boolean = false
+    highlight: Boolean = false,
+    valueContent: (@Composable () -> Unit)? = null
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Row(
@@ -981,20 +1011,26 @@ private fun InvoiceDetailRow(
             style = MaterialTheme.typography.bodyMedium,
             color = colorScheme.onSurfaceVariant
         )
-        Text(
-            text = value,
-            style = when {
-                mono -> BearNumericStyles.accountNumberMono
-                highlight -> MaterialTheme.typography.titleMedium
-                else -> MaterialTheme.typography.titleSmall
-            },
-            fontWeight = FontWeight.SemiBold,
-            color = if (highlight) colorScheme.primary else colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.End,
-            modifier = Modifier.padding(start = 12.dp)
-        )
+        if (valueContent != null) {
+            Box(modifier = Modifier.padding(start = 12.dp)) {
+                valueContent()
+            }
+        } else {
+            Text(
+                text = value.orEmpty(),
+                style = when {
+                    mono -> BearNumericStyles.accountNumberMono
+                    highlight -> MaterialTheme.typography.titleMedium
+                    else -> MaterialTheme.typography.titleSmall
+                },
+                fontWeight = FontWeight.SemiBold,
+                color = if (highlight) colorScheme.primary else colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.End,
+                modifier = Modifier.padding(start = 12.dp)
+            )
+        }
     }
 }
 
@@ -1065,11 +1101,16 @@ private fun BearPayPinConfirmationSheet(
                     InvoiceDetailRow(label = "Toko / Merchant", value = invoice.merchantName)
                     InvoiceDetailRow(label = "Produk", value = invoice.productName)
                     InvoiceDetailRow(label = "Kode Tagihan", value = invoice.paymentCode, mono = true)
-                    InvoiceDetailRow(
-                        label = "Total Bayar",
-                        value = CurrencyFormatter.formatBear(invoice.amountBear),
-                        highlight = true
-                    )
+                    InvoiceDetailRow(label = "Total Bayar") {
+                        BearAmountText(
+                            amount = invoice.amountBear,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colorScheme.primary,
+                            iconSize = 18.dp,
+                            iconSpacing = 4.dp
+                        )
+                    }
                     InvoiceDetailRow(
                         label = "Estimasi Rupiah",
                         value = CurrencyFormatter.formatIdr(invoice.amountBear * currentRateIdr)

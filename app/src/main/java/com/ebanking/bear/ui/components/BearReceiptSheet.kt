@@ -300,10 +300,14 @@ fun OfficialReceiptCard(
                         fontWeight = FontWeight.Bold,
                         color = if (receipt.isIncoming) extended.incomingAmount else colorScheme.primary
                     )
-                    Text(
-                        text = CurrencyFormatter.formatSignedBear(receipt.amountBear, receipt.isIncoming),
+                    BearAmountText(
+                        amount = receipt.amountBear,
+                        signed = true,
+                        isIncoming = receipt.isIncoming,
                         style = BearNumericStyles.balancePrimary,
-                        color = if (receipt.isIncoming) extended.incomingAmount else colorScheme.primary
+                        color = if (receipt.isIncoming) extended.incomingAmount else colorScheme.primary,
+                        iconSize = 32.dp,
+                        iconSpacing = 5.dp
                     )
                     Text(
                         text = "Ekuivalen ${CurrencyFormatter.formatIdr(receipt.amountIdr)}",
@@ -373,7 +377,26 @@ fun OfficialReceiptCard(
                 ReceiptDetailLine(label = "Rek. Tujuan", value = receipt.receiverAccount)
                 ReceiptDetailLine(
                     label = "Kurs Transaksi",
-                    value = "1 B = ${CurrencyFormatter.formatIdr(receipt.rateIdrAtTx)}"
+                    valueContent = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Text(
+                                text = "1",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = colorScheme.onSurface,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            BearCurrencyIcon(size = 15.dp, contentDescription = null)
+                            Text(
+                                text = "= ${CurrencyFormatter.formatIdr(receipt.rateIdrAtTx)}",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = colorScheme.onSurface,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
                 )
                 ReceiptDetailLine(
                     icon = {
@@ -392,8 +415,16 @@ fun OfficialReceiptCard(
                     HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.5f))
                     ReceiptDetailLine(
                         label = "Sisa Saldo Bear",
-                        value = CurrencyFormatter.formatBear(updatedBalance),
-                        highlight = true
+                        valueContent = {
+                            BearAmountText(
+                                amount = updatedBalance,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = colorScheme.primary,
+                                fontWeight = FontWeight.SemiBold,
+                                iconSize = 18.dp,
+                                iconSpacing = 4.dp
+                            )
+                        }
                     )
                 }
             }
@@ -519,9 +550,10 @@ private fun FullScreenZoomableReceiptDialog(
 @Composable
 private fun ReceiptDetailLine(
     label: String,
-    value: String,
+    value: String? = null,
     highlight: Boolean = false,
-    icon: (@Composable () -> Unit)? = null
+    icon: (@Composable () -> Unit)? = null,
+    valueContent: (@Composable () -> Unit)? = null
 ) {
     val colorScheme = MaterialTheme.colorScheme
     Row(
@@ -540,16 +572,22 @@ private fun ReceiptDetailLine(
                 color = colorScheme.onSurfaceVariant
             )
         }
-        Text(
-            text = value,
-            style = if (highlight) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
-            color = if (highlight) colorScheme.primary else colorScheme.onSurface,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.End,
-            modifier = Modifier.padding(start = 12.dp)
-        )
+        if (valueContent != null) {
+            Box(modifier = Modifier.padding(start = 12.dp)) {
+                valueContent()
+            }
+        } else {
+            Text(
+                text = value.orEmpty(),
+                style = if (highlight) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
+                color = if (highlight) colorScheme.primary else colorScheme.onSurface,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.End,
+                modifier = Modifier.padding(start = 12.dp)
+            )
+        }
     }
 }
 
